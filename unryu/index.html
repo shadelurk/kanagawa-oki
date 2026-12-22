@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ja" data-mode="title" data-load="1" class="auto">
+<head>
+<meta charset="utf-8">
+<title>雲龍 五つの天</title>
+<meta name="description" content="巨大な龍となって雲海を飛ぶ3D作品。大鳥居をくぐるたび、天が暁、白昼、落日、雷雲、星夜へと変わります。ブラウザですぐに体験できます。">
+<meta property="og:type" content="website"><meta property="og:title" content="雲龍 五つの天"><meta property="og:description" content="巨大な龍となって雲海を飛ぶ3D作品。大鳥居をくぐるたび、天が暁、白昼、落日、雷雲、星夜へと変わります。ブラウザですぐに体験できます。"><meta property="og:url" content="https://shadelurk.github.io/kanagawa-oki/unryu/"><meta property="og:image" content="https://shadelurk.github.io/kanagawa-oki/unryu/ogp.jpg"><meta property="og:locale" content="ja_JP"><meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yuji+Boku&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#fff;--red:#d8331a;--l:max(20px,env(safe-area-inset-left));--r:max(20px,env(safe-area-inset-right));--t:max(18px,env(safe-area-inset-top));--b:max(22px,env(safe-area-inset-bottom));--brush:"Yuji Boku","Hiragino Mincho ProN","Noto Serif JP",serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#1b1512;color:var(--ink);font:500 16px/1.6 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button{font:inherit;font-weight:700;color:inherit;border:0;background:none;cursor:pointer;touch-action:none}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.lay{position:fixed;inset:0;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .7s,visibility .7s;text-shadow:0 1px 12px #0009}
+.lay button{pointer-events:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="view" role="img" aria-label="龍が雲海の上を飛ぶ3D映像"></canvas>
+
+<style>
+#title{display:flex;flex-direction:column;justify-content:space-between;padding:var(--t) var(--r) var(--b) var(--l);background:linear-gradient(0deg,#120d0bcc,#0000 40%)}
+[data-mode=title]:not([data-load]) #title{opacity:1;visibility:visible}
+#title h1{margin:0;align-self:flex-end;writing-mode:vertical-rl;font:400 clamp(96px,21vmin,210px)/1 var(--brush);letter-spacing:-.04em;text-shadow:0 2px 40px #0008}
+#title p{margin:0 0 16px;max-width:27em}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+.row button{min-height:56px;padding:0 34px;border-radius:3px;font-size:18px;text-shadow:none}
+#fly{background:var(--red)}#fly:active{background:#ab2612}#watch{background:#fff;color:#2a1a14}
+@media(max-width:480px){.row button{flex:1}}
+@media(max-height:460px){#title h1{font-size:88px}#title p{margin-bottom:10px;font-size:14px}}
+</style>
+<section id="title" class="lay">
+  <h1>雲龍</h1>
+  <div><p>龍となって雲海を飛びます。大鳥居をくぐるたび、天は暁から白昼、落日、雷雲、星夜へと移ります。</p>
+  <div class="row"><button id="fly">飛ぶ</button><button id="watch">眺める</button></div></div>
+</section>
+
+<style>
+#hud{padding:var(--t) var(--r) var(--b) var(--l)}
+[data-mode=fly] #hud{opacity:1;visibility:visible}
+#road{display:flex;gap:12px;font:400 17px/1.2 var(--brush)}
+#road i{font-style:normal;opacity:.5;padding-bottom:5px}
+#road i.on{opacity:1;box-shadow:0 3px 0 var(--red)}
+.tools{position:absolute;right:calc(var(--r) - 10px);top:calc(var(--t) + 24px);display:flex;flex-direction:column;align-items:flex-end}
+.tools button{min-height:44px;padding:0 10px;font-size:14px;text-shadow:inherit;touch-action:manipulation}
+.acts{position:absolute;right:var(--r);bottom:calc(var(--b) + 6px);display:flex;flex-direction:column;gap:14px;align-items:flex-end}
+.acts button{width:82px;height:82px;border-radius:50%;background:#1e13104d;box-shadow:inset 0 0 0 2px #fffb;font-size:16px;text-shadow:none}
+.acts button:active,.acts button.on{background:var(--red);box-shadow:none}
+.auto #boost{display:none}
+#heaven{position:absolute;left:0;right:0;top:20%;text-align:center;opacity:0}
+#hk{font:400 clamp(76px,17vmin,150px)/1.05 var(--brush);letter-spacing:.08em;text-indent:.08em;text-shadow:0 2px 40px #000a}
+#hr{font-size:16px;letter-spacing:.4em;text-indent:.4em}
+#heaven.on{animation:hv 4.4s ease-out}
+@keyframes hv{0%{opacity:0;transform:scale(1.10)}16%,62%{opacity:1;transform:none}100%{opacity:0}}
+#hint{position:absolute;left:var(--l);right:var(--r);bottom:calc(var(--b) + 14px);padding-right:100px;white-space:pre-line;font-weight:700;opacity:0;transition:opacity .7s}
+#hint.on{opacity:1}
+#mark{position:fixed;left:0;top:0;width:0;height:0;opacity:0;transition:opacity .4s;text-align:center;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+#mark svg{display:block;width:34px;height:30px;margin:-46px 0 0 -17px;fill:var(--red);filter:drop-shadow(0 0 5px #000a)}
+#mark span{display:block;width:80px;margin-left:-40px;line-height:1.3}
+#mark.off svg{width:44px;height:38px;margin-left:-22px}
+#stick{position:fixed;left:-58px;top:-58px;width:116px;height:116px;border-radius:50%;border:2px solid #fff7;opacity:0;transition:opacity .2s;pointer-events:none}
+#stick.on{opacity:1}#knob{position:absolute;left:36px;top:36px;width:40px;height:40px;border-radius:50%;background:#fff9}
+</style>
+<section id="hud" class="lay">
+  <div id="road" aria-label="天の巡り"></div>
+  <div class="tools"><button id="auto">おまかせ</button><button id="snd" aria-pressed="true">音 入</button><button id="pause">停止</button></div>
+  <div id="heaven" aria-live="polite"><div id="hk"></div><div id="hr"></div></div>
+  <div id="mark"><svg viewBox="0 0 34 30" aria-hidden="true"><path d="M0 1q17 5 34 0l-1 5q-16 3-32 0zM3 11h28v3.4H3zM6 6h4l-1 24H5zM24 6h4l1 24h-4zM15.5 6h3v6h-3z"/></svg><span id="dist"></span></div>
+  <div id="hint"></div>
+  <div class="acts"><button id="roar">咆哮</button><button id="boost">加速</button></div>
+</section>
+<div id="stick"><div id="knob"></div></div>
+
+<style>
+#load{position:fixed;left:var(--l);right:var(--r);bottom:calc(var(--b) + 10px);max-width:420px;opacity:0;visibility:hidden;transition:opacity .5s}
+[data-load] #load{opacity:1;visibility:visible}
+#load b{display:block;font:400 92px/1 var(--brush);margin-bottom:18px}
+.track{height:4px;background:#ffffff2e;margin-top:8px}#bar{height:4px;width:0;background:var(--red)}
+</style>
+<div id="load"><b>雲龍</b><span id="step">準備しています</span><div class="track"><div id="bar"></div></div></div>
+
+<script src="gl.js"></script>
+<script src="world.js"></script>
+<script src="shaders.js"></script>
+<script src="render.js"></script>
+<script src="dragon.js"></script>
+<script src="props.js"></script>
+<script src="game.js"></script>
+<script src="audio.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
