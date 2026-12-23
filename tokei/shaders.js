@@ -113,7 +113,7 @@ vec4 ssr(vec3 P,vec3 N,vec3 R,float rn){
   return vec4(0);
 }
 // ケースの内壁と地板による遮り（反射の行き先が外か内か）
-float cup(vec3 P,vec3 R){ if(uCup<.01) return 1.; float r2=dot(P.xy,P.xy); if(r2>250.||P.z<-3.6+uCz||P.z>4.3+uCz) return 1.; float a=dot(R.xy,R.xy)+1e-5,b=dot(P.xy,R.xy),t=(-b+sqrt(max(b*b-a*(r2-256.),0.)))/a,z=P.z+R.z*t; return mix(1.,smoothstep(1.6,4.6,z)*smoothstep(-.02,.10,R.z),uCup); }
+float cup(vec3 P,vec3 R){ if(uCup<.01) return 1.; float r2=dot(P.xy,P.xy); if(r2>250.||P.z<-2.9+uCz||P.z>4.3+uCz) return 1.; float a=dot(R.xy,R.xy)+1e-5,b=dot(P.xy,R.xy),t=(-b+sqrt(max(b*b-a*(r2-256.),0.)))/a,z=P.z+R.z*t; return mix(1.,smoothstep(1.6,4.6,z)*smoothstep(-.02,.10,R.z),uCup); }
 vec3 brdf(vec3 f0,float r,float nv){ vec4 c=r*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04); float a=min(c.x*c.x,exp2(-9.28*nv))*c.x+c.y; vec2 ab=vec2(-1.04,1.04)*a+c.zw; return f0*ab.x+ab.y*sat(50.*f0.g); }
 mat3 rot(vec3 a,float t){ float c=cos(t),s=sin(t),k=1.-c; return mat3(c+a.x*a.x*k,a.x*a.y*k+a.z*s,a.x*a.z*k-a.y*s, a.x*a.y*k-a.z*s,c+a.y*a.y*k,a.y*a.z*k+a.x*s, a.x*a.z*k+a.y*s,a.y*a.z*k-a.x*s,c+a.z*a.z*k); }
 float td(vec2 p){ p=abs(p); float a=length(vec2(p.x+13.8,p.y))-26.,b=length(vec2(p.x,p.y+34.5))-48.,h=max(5.-abs(a-b),0.)/5.; return max(a,b)+h*h*1.25; }

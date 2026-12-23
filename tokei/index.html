@@ -39,21 +39,22 @@ header p{margin:3px 0 0;font-size:13px;color:var(--dim)}
 <style>
 #card{position:absolute;left:12px;right:12px;bottom:178px;max-width:430px;background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:12px 44px 13px 16px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 #card[hidden]{display:none}#card b{font:500 19px/1.3 "Zen Old Mincho","Hiragino Mincho ProN",serif}#card p{margin:3px 0 0;font-size:14px;color:#dedad3}
+#card small{display:block;margin-top:6px;font-size:13px;color:#a9bbff}
 #card button{position:absolute;right:0;top:0;width:44px;font-size:20px;color:var(--dim)}
-#bar{position:absolute;left:12px;right:12px;bottom:12px;background:var(--pane);border:1px solid var(--line);border-radius:12px;padding:6px 14px 8px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:14px;max-width:920px;margin:auto}
+#bar{position:absolute;left:12px;right:12px;bottom:12px;background:var(--pane);border:1px solid var(--line);border-radius:12px;padding:6px 14px 8px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);column-gap:10px;max-width:920px;margin:auto}
 #bar label{grid-column:1/-1;display:flex;align-items:center;gap:14px;min-height:46px;font-size:14px}
 #ex{flex:1;appearance:none;-webkit-appearance:none;height:44px;background:none;margin:0}
 #ex::-webkit-slider-runnable-track{height:2px;background:linear-gradient(90deg,#fff var(--v,0%),rgba(255,255,255,.28) var(--v,0%))}#ex::-moz-range-track{height:2px;background:rgba(255,255,255,.28)}#ex::-moz-range-progress{height:2px;background:#fff}
 #ex::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-10px;border-radius:50%;background:#fff;border:0}#ex::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:0}
 .seg{display:flex;border-top:1px solid var(--line)}.seg button{flex:1;padding:0 2px;font-size:14px;color:var(--dim);white-space:nowrap;position:relative}
 .seg button[aria-pressed=true]{color:var(--on);font-weight:500}.seg button[aria-pressed=true]::after{content:"";position:absolute;left:22%;right:22%;bottom:7px;height:2px;background:var(--blue)}
-@media(min-width:760px){#bar{grid-template-columns:minmax(160px,1fr) auto auto auto;align-items:center;padding:4px 18px;column-gap:18px}#bar label{grid-column:auto}.seg{border:0}.seg button{padding:0 11px;flex:none}#card{bottom:84px;left:18px}}
-@media(max-width:759px){#acts{grid-column:1/-1}#acts #cine,#acts #tour{flex:1.6}}
+@media(min-width:760px){#bar{grid-template-columns:minmax(110px,1fr) auto auto auto;align-items:center;padding:4px 18px;column-gap:18px}#bar label{grid-column:auto}.seg{border:0}.seg button{padding:0 9px;flex:none}#card{bottom:84px;left:18px}}
+@media(max-width:759px){.seg button{font-size:13px;padding:0}#acts{grid-column:1/-1}#acts #cine,#acts #tour{flex:1.6}}
 </style>
-<div id="card" class="ui" hidden><b></b><p></p><button id="close" aria-label="説明を閉じる">×</button></div>
+<div id="card" class="ui" hidden><b></b><p></p><small></small><button id="close" aria-label="説明を閉じる">×</button></div>
 <div id="bar" class="ui">
   <label for="ex">分解<input id="ex" type="range" min="0" max="100" value="0" aria-label="分解の度合い"></label>
-  <div class="seg" id="spd" role="group" aria-label="速さ"><button data-v="1" id="s1" aria-pressed="true">等速</button><button data-v=".1" id="s2">1/10</button><button data-v=".02" id="s3">1/50</button></div>
+  <div class="seg" id="spd" role="group" aria-label="速さ"><button data-v=".02" id="s3">1/50</button><button data-v=".1" id="s2">1/10</button><button data-v="1" id="s1">等速</button><button data-v="60" id="s4" aria-pressed="true">60倍</button><button data-v="600" id="s5">600倍</button></div>
   <div class="seg" id="lit" role="group" aria-label="照明"><button data-v="0" id="l0" aria-pressed="true">昼光</button><button data-v="1" id="l1">夕日</button><button data-v="2" id="l2">暗室</button></div>
   <div class="seg" id="acts" role="group" aria-label="表示"><button id="cine" aria-pressed="true">自動撮影</button><button id="tour" aria-pressed="false">部品解説</button><button id="home">全体</button><button id="names" aria-pressed="true">名称</button><button id="snd" aria-pressed="false">音</button></div>
 </div>
@@ -64,13 +65,13 @@ header p{margin:3px 0 0;font-size:13px;color:var(--dim)}
 </style>
 <style>
 #tc{position:absolute;left:0;right:0;bottom:0;padding:90px 24px 40px;background:linear-gradient(0deg,rgba(8,7,7,.86) 35%,rgba(8,7,7,0));pointer-events:none;opacity:0;visibility:hidden}
-#tc small{display:block;font-size:15px;color:var(--dim)}#tc small i{display:block;height:2px;margin-top:9px;background:rgba(255,255,255,.2)}#tc small i::before{content:"";display:block;height:100%;width:var(--p,0%);background:var(--blue)}
+#tc small{display:block;font-size:15px;color:var(--dim)}#tc small u{float:right;text-decoration:none;color:#a9bbff}#tc small i{clear:both;display:block;height:2px;margin-top:9px;background:rgba(255,255,255,.2)}#tc small i::before{content:"";display:block;height:100%;width:var(--p,0%);background:var(--blue)}
 #tc div{min-height:132px;padding-top:14px}#tc b{display:block;font:500 34px/1.25 "Zen Old Mincho","Hiragino Mincho ProN",serif}#tc span{display:block;margin-top:5px;font-size:19px;line-height:1.55;max-width:27em}
 #tap{position:absolute;left:0;top:0;width:54px;height:54px;margin:-27px;border-radius:50%;pointer-events:none;opacity:0;background:rgba(255,255,255,.34);border:2px solid #fff;box-shadow:0 2px 16px rgba(0,0,0,.45)}
 .tour header{opacity:0}.tour #bar,.tour #card{opacity:0;pointer-events:none}
 @media(min-width:760px){#tc{padding:110px 40px 44px}#tc div{min-height:110px}}
 </style>
-<div id="tc"><small><em style="font-style:normal"></em><i></i></small><div><b></b><span></span></div></div><div id="tap"></div>
+<div id="tc"><small><em style="font-style:normal"></em><u></u><i></i></small><div><b></b><span></span></div></div><div id="tap"></div>
 <div id="load"><b>機械式時計</b><i></i><p>部品を組み立てています</p></div>
 <script type="module" src="app.js"></script>
 </body>

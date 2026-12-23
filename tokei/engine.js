@@ -1,6 +1,6 @@
 // 描画エンジン: WebGL2 を直接使い、影・映り込み・ぼけ・発光を毎フレーム合成する
 import * as S from './shaders.js';
-import { buildStatic, glass, hairCurve, HS, kinematics, MAT, TD } from './watch.js';
+import { buildStatic, glass, hairCurve, HS, kinematics, MAT, TD, MS, springCurve } from './watch.js';
 const { sin, cos, tan, max, min, hypot, PI, floor, abs, round, ceil } = Math;
 
 // ---- 行列 ----
@@ -33,8 +33,8 @@ export class Engine {
     if (!g) throw new Error('webgl2');
     this.f32 = !!g.getExtension('EXT_color_buffer_float'); if (!this.f32 && !g.getExtension('EXT_color_buffer_half_float')) throw new Error('float');
     this.an = g.getExtension('EXT_texture_filter_anisotropic'); this.par = g.getExtension('KHR_parallel_shader_compile');
-    this.q = mobile ? { ssr: 11, ao: 6, sh: 8, ani: 2, dof: 1.5, sm: 1536, maxPx: 1.25e6 } : { ssr: 18, ao: 9, sh: 14, ani: 2, dof: 1.15, sm: 2048, maxPx: 2.3e6 };
-    this.scale = mobile ? .85 : 1; this.fr = 0; this.mode = 0; this.reset = 2; this.explode = 0; this.k = {}; this.hide = null; this.lift = null; this.focus = null; this.dim = 0; this.w = this.h = 0; this.envMode = -1;
+    this.q = mobile ? { ssr: 11, ao: 6, sh: 8, ani: 2, dof: 1.5, sm: 1536, maxPx: 1.25e6, bl: 4 } : { ssr: 18, ao: 9, sh: 14, ani: 2, dof: 1.15, sm: 2048, maxPx: 2.3e6, bl: 7 };
+    this.scale = mobile ? .85 : 1; this.fr = 0; this.mode = 0; this.reset = 2; this.explode = 0; this.k = {}; this.hide = null; this.lift = null; this.focus = null; this.near = null; this.dim = 0; this.w = this.h = 0; this.envMode = -1;
   }
   // ---- 準備（進み具合を知らせながら） ----
   async init(prog) {
@@ -42,7 +42,7 @@ export class Engine {
     const src = { env: [S.FULL, S.ENV], pref: [S.FULL, S.PREF], sh: [S.VS, S.SHF], pre: [S.VS, S.PRE], main: [S.VS, S.FS(this.q)], glass: [S.VS, S.GLASS], pick: [S.VS, S.PICK], bg: [S.FULL, S.BG], taa: [S.FULL, S.TAA], dofp: [S.FULL, S.DOFP], dof: [S.FULL, S.DOF(this.q)], mix: [S.FULL, S.MIXF], down: [S.FULL, S.DOWN], up: [S.FULL, S.UP], fin: [S.FULL, S.FIN], dust: [S.DUSTV, S.DUSTF], ae: [S.FULL, S.AE] };
     const P = {}; for (const n in src) { const p = g.createProgram(); src[n].forEach((t, i) => { const s = g.createShader(i ? g.FRAGMENT_SHADER : g.VERTEX_SHADER); g.shaderSource(s, t); g.compileShader(s); g.attachShader(p, s); p['s' + i] = s; }); g.linkProgram(p); P[n] = { p }; }
     let tr = 0; this.parts = await buildStatic(async t => { tr = t; prog(t * .7); await nap(); });
-    for (const p of this.parts) for (const s of p.subs) { s.g = s.m ? this.upload(s.m) : this.hairInit(); s.m = null; } this.glassParts = glass().map(o => ({ ...o, g: this.upload(o.m) }));
+    for (const p of this.parts) for (const s of p.subs) { s.g = s.m ? s.m.gpu || (s.m.gpu = this.upload(s.m)) : p.id === 'hairspring' ? (this.hair = this.dynInit(HS, -.12, .1, 4)) : (this.main = this.dynInit(MS, -1.5, -.55, 6.6)); } for (const p of this.parts) for (const s of p.subs) if (s.m) { s.m.v = s.m.i = null; s.m = null; } this.glassParts = glass().map(o => ({ ...o, g: this.upload(o.m) }));
     if (this.par) { const names = Object.keys(P); for (let i = 0; i < 2400; i++) { const d = names.filter(n => g.getProgramParameter(P[n].p, this.par.COMPLETION_STATUS_KHR)).length; prog(.7 + .3 * d / names.length); if (d === names.length) break; await new Promise(r => setTimeout(r, 25)); } }
     for (const n in P) { const p = P[n].p; if (!g.getProgramParameter(p, g.LINK_STATUS)) throw new Error(n + ': ' + (g.getShaderInfoLog(p.s0) || '') + (g.getShaderInfoLog(p.s1) || '') + g.getProgramInfoLog(p)); const u = P[n].u = {}; for (let i = 0, c = g.getProgramParameter(p, g.ACTIVE_UNIFORMS); i < c; i++) { const a = g.getActiveUniform(p, i); u[a.name] = [g.getUniformLocation(p, a.name), a.type]; } }
     this.P = P; this.vao0 = g.createVertexArray();
@@ -66,9 +66,9 @@ export class Engine {
     const bc = lo.map((q, i) => (q + hi[i]) / 2); let br = 0; for (let i = 0; i < v.length; i += 7) br = max(br, hypot(v[i] - bc[0], v[i + 1] - bc[1], v[i + 2] - bc[2])); if (dyn) br = 4;
     return { a, vb, n: ix.length, buf, f, b8, bc, br };
   }
-  hairInit() { const v = [], ix = []; for (let i = 0; i <= HS; i++) for (let q = 0; q < 8; q++) v.push(0, 0, q === 0 || q > 4 ? -.12 : .1, 0, 0, 0, q >> 1 === 1 ? 0 : q >> 1 === 3 ? 3 : 2); for (let i = 0; i < HS; i++) for (let q = 0; q < 8; q += 2) { const a = i * 8 + q; ix.push(a, a + 8, a + 9, a, a + 9, a + 1); } this.hp = new Float32Array((HS + 1) * 2); return this.hair = this.upload({ v, i: ix }, true); }
-  hairUpdate(th) {
-    const p = hairCurve(th, this.hp), h = this.hair, f = h.f, b = h.b8, w = .028; const X = [1, 1, 1, -1, -1, -1, -1, 1];
+  dynInit(N, z0, z1, br) { const v = [], ix = []; for (let i = 0; i <= N; i++) for (let q = 0; q < 8; q++) v.push(0, 0, q === 0 || q > 4 ? z0 : z1, 0, 0, 0, q >> 1 === 1 ? 0 : q >> 1 === 3 ? 3 : 2); for (let i = 0; i < N; i++) for (let q = 0; q < 8; q += 2) { const a = i * 8 + q; ix.push(a, a + 8, a + 9, a, a + 9, a + 1); } const g = this.upload({ v, i: ix }, true); g.N = N; g.p = new Float32Array((N + 1) * 2); g.br = br; return g; }
+  dynUpdate(h, w) {
+    const p = h.p, HS = h.N, f = h.f, b = h.b8; const X = [1, 1, 1, -1, -1, -1, -1, 1];
     for (let i = 0; i <= HS; i++) { const a = max(0, i - 1) * 2, c = min(HS, i + 1) * 2; let x = p[c + 1] - p[a + 1], y = -(p[c] - p[a]); const l = hypot(x, y) || 1; x /= l; y /= l; for (let q = 0; q < 8; q++) { const o = i * 8 + q, s = X[q]; f[o * 5] = p[i * 2] + x * w * s; f[o * 5 + 1] = p[i * 2 + 1] + y * w * s; const u = q >> 1; b[o * 20 + 12] = u === 0 ? x * 127 : u === 2 ? -x * 127 : 0; b[o * 20 + 13] = u === 0 ? y * 127 : u === 2 ? -y * 127 : 0; b[o * 20 + 14] = u === 1 ? 127 : u === 3 ? -127 : 0; } }
     const g = this.g; g.bindBuffer(g.ARRAY_BUFFER, h.vb); g.bufferSubData(g.ARRAY_BUFFER, 0, h.buf);
   }
@@ -122,8 +122,9 @@ export class Engine {
   }
   offset(p) { const e = this.explode, z = p.dz || 0; if (e <= 0) return 0; const s = .55, o = z > 0 ? 1 - z / 119 : 1 - z / -30, t = min(1, max(0, e * (1 + s) - s * o)); return t * t * (3 - 2 * t); }
   lifted(id) { return this.lift && this.lift.get(id) || 0; }
-  model(p, k, s) {
-    const e = this.offset(p), a = p.a(k), c = cos(a), n = sin(a), L = this.lifted(p.id), E3 = L * L * (3 - 2 * L) * 15; let x = p.x, y = p.y, z = p.dz * e; if (p.dx) x += p.dx * this.exEase + E3; else z += p.dz < 0 || p.id === 'strap' ? -E3 : E3;
+  model(p, k, s, da = 0) {
+    const e = this.offset(p), a = p.a(k) + da, c = cos(a), n = sin(a), L = this.lifted(p.id), E3 = L * L * (3 - 2 * L) * 15; let x = p.x, y = p.y, z = p.dz * e + (p.z || 0); if (p.dx) x += p.dx * this.exEase + E3; else z += p.dz < 0 || p.id === 'strap' || p.id === 'case' ? -E3 : E3;
+    if (p.ax) return [1, 0, 0, 0, 0, c, n, 0, 0, -n, c, 0, x, y, z, 1];
     let A = c, B = n; if (s && s.spin) { const q = a + k[s.spin]; A = cos(q); B = sin(q); } if (s && s.off) { x += s.off[0] * cos(a + s.off[1]); y += s.off[0] * sin(a + s.off[1]); }
     return [A, B, 0, 0, -B, A, 0, 0, 0, 0, 1, 0, x, y, z, 1];
   }
@@ -141,21 +142,25 @@ export class Engine {
   drawParts(cam, pass) {
     const g = this.g, k = this.k; let li = this.fr;
     this.parts.forEach((p, i) => {
-      const L = this.lifted(p.id); if (this.hide && this.hide.has(p.id) || L >= 1 || L > .6 && pass === 'sh' || L > .3 && pass === 'pick') return; if (pass !== 'sh') this.set({ uDis: max(0, (L - .45) / .55), uDim: this.focus && p.id !== this.focus ? 1 - this.dim : 1 }); if (pass === 'sh' && p.id === 'strap') return;
+      const L = this.lifted(p.id); if (this.hide && this.hide.has(p.id) || L >= 1 || L > .6 && pass === 'sh' || L > .3 && pass === 'pick') return; if (pass !== 'sh') this.set({ uDis: max(0, (L - .45) / .55), uDim: this.focus && p.id !== this.focus ? 1 - this.dim * (this.near && this.near.includes(p.id) ? .38 : 1) : 1 }); if (pass === 'sh' && p.id === 'strap') return;
       p.subs.forEach((s, j) => {
         if (cam && pass !== 'pick' && !this.visible(s.g, this.model(p, k, s), cam, pass)) return;
-        const K = p.blur && pass !== 'sh' && pass !== 'pick' ? this.blurN : 1;
+        const K = pass !== 'sh' && pass !== 'pick' ? p.K || 1 : 1;
         if (pass === 'main') { const m = s.mat; this.set({ uF0: m.f0, uDif: m.dif, uRough: m.rough, uFin: m.fin, uFp: m.fp }); if (m === MAT.leather) this.set({ uFp: m.fp }); }
         if (pass === 'pick') this.set({ uId: i + 1 });
         g.bindVertexArray(s.g.a);
-        for (let q = 0; q < K; q++) { let kk = k; if (K > 1) kk = { ...k, balance: k.balance + this.blurD * (q / K - .5) }; this.set({ uM: this.model(p, kk, s), uBl: [q, K, this.fr] }); g.drawElements(g.TRIANGLES, s.g.n, g.UNSIGNED_INT, 0); }
+        for (let q = 0; q < K; q++) { this.set({ uM: this.model(p, k, s, K > 1 ? p.da * ((q + this.jit) / K - .5) : 0), uBl: [q, K, this.fr] }); g.drawElements(g.TRIANGLES, s.g.n, g.UNSIGNED_INT, 0); }
       });
     });
   }
   frame(o) {
     // o: {cam, T, dT(1フレームで進む時計の秒), spin(照明の回転), t(経過秒), fade}
     const g = this.g; this.resize(); const R = this.R, w = this.w, h = this.h, asp = this.cv.width / this.cv.height, L = MODES[this.mode]; if (this.envMode !== this.mode) this.makeEnv();
-    this.exEase = this.explode; kinematics(o.T, this.k); const b1 = kinematics(o.T + o.dT * .8, {}).balance; this.blurD = b1 - this.k.balance; this.blurN = max(1, min(9, ceil(abs(this.blurD) / (6 * PI / 180)))); this.hairUpdate(this.k.balance);
+    this.exEase = this.explode; const ko = o.ko || {}; ko.unscrew = this.lifted('screw') * 26; kinematics(o.T, this.k, o.Tb, o.fast, ko);
+    // 残像: シャッターが開いている間に回る角度を求め、細かく分けて重ねる
+    const k2 = this.k2 = kinematics(o.T + o.dT * .6, this.k2 || {}, o.Tb + o.dTb * .8, o.fast, { ...ko, wind: (ko.wind || 0) + (o.dW || 0) * .6 }); this.jit = this.fr * .618034 % 1;
+    for (const p of this.parts) { if (!p.pitch) continue; let d = p.a(k2) - p.a(this.k); d = max(-6.283, min(6.283, d)); p.da = d; p.K = max(1, min(p.fine ? this.q.bl + 2 : this.q.bl, ceil(abs(d) / (p.pitch * .4)))); }
+    hairCurve(this.k.balance, this.hair.p); this.dynUpdate(this.hair, .028); springCurve(this.main.p, this.k.barrel, o.wd || 0); this.dynUpdate(this.main, .065);
     const c = o.cam, cam = this.camera(c, asp), n = this.fr % 16 + 1, hal = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = floor(i / b); } return r - .5; }, jx = hal(n, 2) * 2 / w, jy = hal(n, 3) * 2 / h;
     const Pj = cam.P.slice(); Pj[8] += jx; Pj[9] += jy; const VPj = mul(Pj, cam.view), IVP = inv(cam.VP), prev = this.prevVP && this.reset <= 0 ? this.prevVP : cam.VP;
     const a = o.spin, b = o.spin2 || 0, ca = cos(a), sa = sin(a), cb = cos(b), sb = sin(b), Er = [cb, sa * sb, -ca * sb, 0, ca, sa, sb, -sa * cb, ca * cb]; const ld0 = V.norm(L.ld), ld = V.norm([Er[0] * ld0[0] + Er[1] * ld0[1] + Er[2] * ld0[2], Er[3] * ld0[0] + Er[4] * ld0[1] + Er[5] * ld0[2], Er[6] * ld0[0] + Er[7] * ld0[1] + Er[8] * ld0[2]]);
