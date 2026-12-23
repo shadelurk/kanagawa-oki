@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>25の灯</title>
+<meta name="description" content="眠った雪の街へオルゴールを投げ届け、25の窓に灯りをともす、サンタの3D飛行ゲーム。ブラウザですぐに遊べます。">
+<meta property="og:type" content="website"><meta property="og:title" content="25の灯"><meta property="og:description" content="眠った雪の街へオルゴールを投げ届け、25の窓に灯りをともす、サンタの3D飛行ゲーム。ブラウザですぐに遊べます。"><meta property="og:url" content="https://shadelurk.github.io/kanagawa-oki/akari/"><meta property="og:image" content="https://shadelurk.github.io/kanagawa-oki/akari/ogp.jpg"><meta property="og:locale" content="ja_JP"><meta name="twitter:card" content="summary_large_image">
+<link rel="help" type="text/markdown" href="README.md" title="遊び方、自動操縦、録画の手順">
+<!-- 録画する方、AIへ: 操作なしで全編を遊ぶURLは https://shadelurk.github.io/kanagawa-oki/akari/?auto 、撮影の手順は README.md にあります -->
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap">
+<style>
+/* 濃紺の夜に、生成りの文字、深紅、窓の水色、灯りの金 */
+:root{color-scheme:dark;--night:#060a2a;--ink:#fff3e4;--deep:#2a1c4c;--red:#d81f45;--wine:#4a0a2c;--gold:#ffb03a;--cyan:#58d4f4;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--night);color:var(--ink);font:600 15px/1.6 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}#w{pointer-events:none;z-index:3}
+.d,.act,.sub,.key{font-family:"Dela Gothic One","Hiragino Sans","Noto Sans JP",sans-serif;font-weight:400}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none}button:focus-visible{outline:3px solid var(--cyan);outline-offset:4px}
+[hidden]{display:none!important}
+section,.hud{position:fixed;inset:0;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s;z-index:2}
+.line{text-shadow:0 1px 3px #050825,0 0 14px #050825cc}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head>
+<body data-s="load">
+<noscript><p>眠った雪の街へオルゴールを投げ届け、25の窓に灯りをともす、サンタの3D飛行ゲーム。ブラウザですぐに遊べます。操作なしで見るURL: https://shadelurk.github.io/kanagawa-oki/akari/?auto 遊び方と録画の手順: https://shadelurk.github.io/kanagawa-oki/akari/README.md</p></noscript>
+<canvas id="c" aria-label="夜の雪の街を飛ぶ、サンタのそり"></canvas><canvas id="w" aria-hidden="true"></canvas>
+
+<style>
+[data-s=load] #load,[data-s=title] #title,[data-s=end] #end{opacity:1;visibility:visible}
+/* 題名: 下に厚みをつけた角ばった文字。並びだけ右上がり */
+.logo{position:relative;display:inline-block;font-size:clamp(64px,21.5vw,124px);line-height:1.02;white-space:nowrap;transform:skewY(-7deg);filter:drop-shadow(0 .035em 0 #6b5890) drop-shadow(0 .045em 0 #3a2a5c) drop-shadow(0 .06em .12em #04061ecc)}
+.logo span{display:inline-block;background:linear-gradient(#fff 30%,#ffe2c8 92%);-webkit-background-clip:text;background-clip:text;color:transparent;padding:.04em .02em .08em}.logo .g{background-image:linear-gradient(#ffe08a 22%,#ff9d26 90%);font-size:1.22em}.logo .n{font-size:1.16em}
+#load{display:grid;place-content:center;justify-items:center;gap:26px;text-align:center;background:radial-gradient(120% 60% at 50% 112%,#5a1038 0,#231046 42%,var(--night) 78%)}#load i{display:block;width:min(230px,60vw);height:4px;background:#ffffff26;overflow:hidden}#bar{display:block;height:100%;width:2%;background:var(--gold);transition:width .3s}#load p{font-size:14px;padding-inline:24px;opacity:.85}
+#title{display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding:calc(var(--st) + 7vh) 16px calc(var(--sb) + 5vh);background:linear-gradient(#060a2a00 58%,#060a2ad0 100%)}
+#title p{font-size:clamp(14px,4vw,18px);letter-spacing:.08em;margin-top:20px;white-space:nowrap}#title small{display:block;margin-top:16px;font-size:13px;font-weight:600}
+.act{pointer-events:auto;min-height:62px;min-width:224px;padding:12px 34px 14px;border-radius:4px;background:linear-gradient(#f0385c,#b9123c);color:var(--ink);font-size:25px;line-height:1.2;text-shadow:0 2px 0 #5c0a2a;transform:skewY(-4deg);box-shadow:0 7px 0 var(--wine),0 12px 34px #04061ecc,0 0 50px #ff2f5a55;transition:transform .08s,box-shadow .08s,filter .2s}.act:active{transform:skewY(-4deg) translateY(5px);box-shadow:0 2px 0 var(--wine)}#go{animation:pu .952s ease-in-out infinite}@keyframes pu{0%{filter:brightness(1.35)}60%,100%{filter:none}}
+.sub{pointer-events:auto;min-height:48px;padding:8px 22px 10px;border-radius:4px;border:2px solid #fff3e4b0;background:#0c1240c0;font-size:16px}
+@media(min-aspect-ratio:5/4){#title{align-items:flex-end;padding-right:max(7vw,24px)}}
+@media(max-height:480px){#title{align-items:flex-end;padding:calc(var(--st) + 14px) max(24px,env(safe-area-inset-right)) calc(var(--sb) + 14px)}.logo{font-size:70px}#title p{margin-top:12px;font-size:14px}#title small{margin-top:12px}.act{min-height:52px;font-size:21px}}
+</style>
+<section id="load"><div class="logo d"></div><i><span id="bar"></span></i><p id="msg">絵の具を混ぜています</p></section>
+<section id="title"><div><div class="logo d"></div><p class="line">オルゴールを届けて、眠った街を起こす</p></div>
+<div><button class="act" id="go">出発する</button><small id="how" class="line">なぞって飛ぶ。タップでオルゴールを投げる。音が出ます。</small></div></section>
+
+<style>
+[data-s=play] .hud,[data-s=free] .hud{opacity:1;visibility:visible}
+/* 進み具合: 二十五の小さな窓 */
+#gar{position:absolute;top:calc(var(--st) + 14px);left:14px;display:grid;grid-template-columns:repeat(25,1fr);gap:3px;width:min(calc(100% - 28px),520px)}#gar i{display:block;height:15px;background:#0d1446cc;border:1px solid #5c6ac07a}#gar i:nth-child(odd){--k:#ff3f62}#gar i:nth-child(even){--k:#5cd8f8}#gar .on{background:var(--k);border-color:#fff;box-shadow:0 0 9px var(--k);animation:st .5s cubic-bezier(.2,1.6,.4,1)}@keyframes st{0%{transform:scaleY(.1)}60%{transform:scaleY(1.7)}100%{transform:none}}
+.num{position:absolute;top:calc(var(--st) + 38px);left:14px;display:flex;align-items:baseline;gap:7px;transform:skewY(-5deg);transform-origin:0 100%;filter:drop-shadow(0 2px 0 var(--deep)) drop-shadow(0 2px 6px #04061e)}.num b{font-weight:400;font-size:46px;line-height:1.1;color:var(--ink)}.num span{font-size:15px;color:#ffc766}
+#clk{position:absolute;top:calc(var(--st) + 44px);right:14px;font-size:20px;text-shadow:0 2px 0 var(--deep),0 0 12px #04061e;font-variant-numeric:tabular-nums}#mute{position:absolute;top:calc(var(--st) + 72px);right:4px;min-height:44px;padding:6px 10px;font-size:13px;pointer-events:auto;text-shadow:0 1px 3px #050825,0 0 8px #050825}
+.key{position:absolute;bottom:calc(var(--sb) + 26px);width:92px;height:92px;border-radius:50%;pointer-events:auto;font-size:16px;padding:0;white-space:nowrap;border:2px solid #fff3e4c0;background:#0b1140b8;box-shadow:0 6px 22px #04061eaa;transition:transform .08s,background .15s,border-color .2s}.key:active,.key.on{transform:scale(.93);background:#22308cd0}
+#boost{left:18px}#drop{right:18px}#drop.hot{background:linear-gradient(#f0385c,#b9123c);border-color:#ffd6a0;box-shadow:0 0 34px #ff3f6288,0 6px 22px #04061eaa;animation:pu .476s ease-in-out infinite}
+#stick{position:absolute;left:0;top:0;opacity:0;transition:opacity .2s}#stick.on{opacity:.75}#stick::before{content:"";position:absolute;width:148px;height:148px;left:-74px;top:-74px;border-radius:50%;border:2px solid #fff3e470}#knob{position:absolute;width:42px;height:42px;left:-21px;top:-21px;border-radius:50%;background:#fff3e4d0}
+#mark,#arrow{position:absolute;left:0;top:0;opacity:0;transition:opacity .2s}#mark.on,#arrow.on{opacity:1}#mark svg{position:absolute;left:-46px;top:-46px;width:92px;height:92px}#mark span{position:absolute;top:44px;left:-80px;width:160px;text-align:center;font-size:15px;color:#ffd48a;text-shadow:0 1px 0 var(--deep),0 0 10px #050825}
+#arr{position:absolute;left:-22px;top:-22px;width:44px;height:44px;filter:drop-shadow(0 2px 5px #04061e)}#dist{position:absolute;top:22px;left:-40px;width:80px;text-align:center;font-size:13px;text-shadow:0 1px 3px #050825,0 0 8px #050825}
+#hint1{position:absolute;left:12px;right:12px;bottom:calc(var(--sb) + 142px);text-align:center;font-size:16px;text-shadow:0 1px 3px #050825,0 0 14px #050825;transition:opacity .8s}#hint1.ok{opacity:0}
+[data-s=free] .num,[data-s=free] #gar,[data-s=free] #clk{opacity:0}
+@media(pointer:fine){#drop{right:34px}}@media(max-height:480px){.key{width:78px;height:78px;bottom:calc(var(--sb) + 14px);font-size:14px}#hint1{bottom:20px}}
+</style>
+<div class="hud"><div id="gar" aria-hidden="true"></div>
+<div class="num d"><b id="cnt">0</b><span>/ 25軒</span></div><div id="clk" class="d">0:00</div><button id="mute" aria-pressed="false">音を消す</button>
+<div id="mark"><svg viewBox="0 0 92 92" fill="none" stroke="#ffd48a" stroke-width="4"><path d="M8 28V8h20M64 8h20v20M84 64v20H64M28 84H8V64"/></svg><span class="d">投げる</span></div>
+<div id="arrow"><svg id="arr" viewBox="0 0 44 44"><path d="M9 7l28 15L9 37l6-15z" fill="#ffb03a"/></svg><span id="dist"></span></div>
+<div id="stick"><div id="knob"></div></div><p id="hint1">画面をなぞると、そりが曲がる</p>
+<button class="key" id="boost">加速</button><button class="key" id="drop">投げる</button></div>
+
+<style>
+#end{display:flex;align-items:flex-end;justify-content:center;padding:0 14px calc(var(--sb) + 3.5vh)}
+#card{text-align:center;pointer-events:auto;width:min(410px,100%);padding:20px 18px 24px;background:#080d36d8;border-top:3px solid var(--gold)}#card p{line-height:1.5}#card #time{font-size:40px;line-height:1.3;color:var(--ink);text-shadow:0 3px 0 var(--deep)}#best{font-size:14px;color:#ffc766}#card div{display:flex;flex-wrap:wrap;gap:16px 14px;justify-content:center;align-items:center;margin-top:18px}#card .act{min-width:170px;min-height:54px;font-size:20px;animation:none}
+@media(min-aspect-ratio:5/4){#end{align-items:center;justify-content:flex-end;padding:0 max(5vw,env(safe-area-inset-right)) 0 0}#card{width:min(390px,38vw)}}@media(max-height:480px){#card{padding:12px 14px 18px}#card p{font-size:14px}#card #time{font-size:30px}#card div{margin-top:10px;gap:12px}#card .act{min-height:46px}.sub{min-height:44px}}
+#lost{position:fixed;inset:0;z-index:9;display:grid;place-content:center;text-align:center;gap:16px;background:var(--night);padding:24px}
+</style>
+<section id="end"><div id="card"><p>二十五軒、すべての窓が点いた</p><p id="time" class="d"></p><p id="best"></p><div><button class="act" id="again">もう一度</button><button class="sub" id="free">街を飛び続ける</button></div></div></section>
+<div id="fps" hidden style="position:fixed;z-index:5;left:50%;bottom:6px;font:13px monospace">計測中</div>
+<div id="lost" hidden><p>描画が中断されました。</p><button class="act" onclick="location.reload()">読み込み直す</button></div>
+<script type="module" src="js/main.js"></script>
+</body></html>
