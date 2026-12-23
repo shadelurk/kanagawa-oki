@@ -133,7 +133,7 @@ export function step(dt) {
   E.explode = max(0, min(1, ex));
   // 時の進み: 速さは滑らかに変え、等速に戻ると現在時刻へ追いつく
   const N = nowT(); if (simT === null) simT = simB = N; rc = cut ? r : exp(lerp(log(rc), log(r), 1 - exp(-dt * 5))); if (abs(rc / r - 1) < .01) rc = r;
-  let dT = dt * rc; if (r === 1 && rc < 1.6) { let d = (N - simT - dT) % 43200; if (d > 21600) d -= 43200; if (d < -21600) d += 43200; dT += abs(d) < .004 ? d : d * (1 - exp(-dt * 2.2)); }
+  let dT = dt * rc; if (r === 1 && rc < 1.6 && (tour < 0 || tour > T_END)) { let d = (N - simT - dT) % 43200; if (d > 21600) d -= 43200; if (d < -21600) d += 43200; dT += abs(d) < .004 ? d : d * (1 - exp(-dt * 2.2)); }
   simT += dT; const fast = abs(dT) > dt * 2.2; let dB = dT; if (fast) { dB = dt * 1.15; simB += dB; } else simB = simT; fastNow = fast;
   windV += ((wind ? 1 : 0) - windV) * min(1, dt * 6); windT += dt * windV; const turnAt = x => { const c = 1.12, n = floor(x / c), q = min(1, (x / c - n) / .8); return (n + ease(q)) * .98; }, W0 = turnAt(windT - dt * windV), W1 = turnAt(windT);
   wd = max(-2.7, min(2.9, wd + (W1 - W0) / 6.2832 * 2.2 - dT / 25200));
