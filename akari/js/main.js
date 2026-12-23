@@ -65,13 +65,13 @@ async function boot(){
   // ---- 進行 ---- 実測の描画時間で解像度を加減する
   let last=performance.now(),acc=0,cnt=0,good=0,fade=0,skip=8,cut=0,flat=0,cap=0;const scale0=scale;
   const loop=n=>{requestAnimationFrame(loop);if(window.__hold)return;const ms=Math.min(n-last,400);last=n;if(document.hidden)return;frame(ms)};
-  const frame=ms=>{now+=ms/1000;read();game.beat=beatAt(ms);game.step(ms/1000,inp);const v=game.view();fade=Math.min(1,fade+ms/700);v.fade=fade;v.snow=touch?700:1100;R.render(v,cw,ch);marks(v);music();const d=Math.min(devicePixelRatio||1,2);words.draw(now,Math.round(innerWidth*d),Math.round(innerHeight*d),game.beat);if(game.mode=='play')$('clk').textContent=`${Math.floor(game.time/60)}:${String(Math.floor(game.time%60)).padStart(2,'0')}`;
+  const frame=(ms,dry)=>{now+=ms/1000;read();game.beat=beatAt(ms);game.step(ms/1000,inp);const v=game.view();fade=Math.min(1,fade+ms/700);v.fade=fade;v.snow=touch?700:1100;if(!dry)R.render(v,cw,ch);marks(v);music();const d=Math.min(devicePixelRatio||1,2);if(!dry)words.draw(now,Math.round(innerWidth*d),Math.round(innerHeight*d),game.beat);if(game.mode=='play')$('clk').textContent=`${Math.floor(game.time/60)}:${String(Math.floor(game.time%60)).padStart(2,'0')}`;
     if(fix||window.__hold)return;if(skip>0){skip--;return}acc+=ms;if(++cnt>=45){const a=acc/cnt;acc=cnt=0;$('fps').textContent=`${(1000/a).toFixed(1)} fps ${cw}x${ch}`;
       if(cut&&a>.93*cut&&a>30&&a<36){if(++flat>1&&!cap){cap=1;scale=scale0;R.q.msaa=4;size();skip=10;cut=0;return}}cut=0;const hi=cap?37:21.5,lo=cap?35:17.6;
       if(a>hi&&scale>.45){cut=a;scale=Math.max(.45,scale*(a>34&&!cap?.78:.9));good=0;if(scale<.62)R.q.msaa=2;if(scale<.55)R.q.far=.6;size();skip=6}else if(a<lo&&scale<1&&!cap){if(++good>5){good=0;scale=Math.min(1,scale*1.06);size();skip=6}}else good=0}};
   document.addEventListener('visibilitychange',()=>{last=performance.now();document.hidden?ac?.suspend?.():ac&&ac.resume?.()});
   bar(.985,'曲を練習しています');await tick();prep();bar(1);body.dataset.s='title';const seen=new Map(),log=[];let clock=0;const emit=game.emit;game.emit=(n,a)=>{if(n!='hoof')log.push({t:+clock.toFixed(3),n,i:a?.i,combo:a?.combo});emit(n,a)};
-  const film=ms=>{window.__hold=1;clock+=ms/1000;frame(ms);for(const a of document.getAnimations()){if(!seen.has(a)){seen.set(a,0);a.pause()}const t=seen.get(a)+ms;seen.set(a,t);if(t>=a.effect.getComputedTiming().endTime)a.finish();else a.currentTime=t}return clock};
+  const film=(ms,dry)=>{window.__hold=1;clock+=ms/1000;frame(ms,dry);for(const a of document.getAnimations()){if(!seen.has(a)){seen.set(a,0);a.pause()}const t=seen.get(a)+ms;seen.set(a,t);if(t>=a.effect.getComputedTiming().endTime)a.finish();else a.currentTime=t}return clock};
   window.__app={game,R,world,go,frame,film,log,inp,words,get size(){return[cw,ch,scale]}};
   const d=hot?.data;if(d?.goal&&d.m=='play')go(d);
   // 末尾に ?auto を付けたURLでは、題名を飛ばして自動操縦で最初から最後まで遊ぶ(録画用)
